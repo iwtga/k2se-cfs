@@ -1,7 +1,10 @@
-# Drafts for upstream issues (not posted)
+# Upstream issues
 
-Attach or link `findings-k2se-cfs-1.4.2.md` and the redacted `cfs-summary.md`.
-Read every attachment for serials, MACs or Wi-Fi names before posting.
+Posted 2026-12-19:
+- gitstonelabs/creality-cfs-klipper#10: https://github.com/gitstonelabs/creality-cfs-klipper/issues/10
+- TeskesLab/CrealityCFS#1: https://github.com/TeskesLab/CrealityCFS/issues/1
+
+Draft texts below are kept for reference (the posted versions link to this repo).
 
 ---
 
