@@ -1,0 +1,5 @@
+# Pulled from the printer: proprietary binaries, serials, MAC. Never publish.
+raw/
+# Generated output
+out/
+__pycache__/
