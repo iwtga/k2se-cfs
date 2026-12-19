@@ -10,8 +10,8 @@ The record is 40 ASCII characters:
 * ``color`` is ``0`` + RGB hex.
 * ``length`` is in metres (0330 = 330 m, a 1 kg spool).
 
-Field boundaries are fitted to real records from four 1 kg Hyper PLA spools: material and
-length match the spools, and every record has the same vendor, batch and reserved fields. ``date``, ``batch`` and ``serial`` are labelled from
+Field boundaries are fitted to real records from four 1 kg Hyper PLA spools: material,
+length and colour match the physical spools (white, black, yellow, blue-violet #6667AB). ``date``, ``batch`` and ``serial`` are labelled from
 their position only.
 """
 from dataclasses import dataclass

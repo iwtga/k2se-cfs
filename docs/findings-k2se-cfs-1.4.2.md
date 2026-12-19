@@ -86,7 +86,8 @@ date  vendor batch material color   length  serial reserved
 
 - **Confirmed by four real tags** (Creality Hyper PLA, 1 kg): `material` = `101001`.
   `material_database.json` is keyed by the last 5 digits (`01001` = Hyper PLA), and the log
-  prints `type: 01001`. `length` = `0330` m. `color` = `0` + RGB. `vendor` = `0276` on every tag.
+  prints `type: 01001`. `length` = `0330` m. `color` = `0` + RGB, checked against the physical spools
+  (`FFFFFF` white, `000000` black, `FCE300` yellow, `6667AB` blue-violet). `vendor` = `0276` on every tag.
 - `date`, `batch` and `serial` are labelled by position only. Every tag here has serial `000001`.
 - No `0x02` request to the CFS (`0x01`) appears anywhere in 4 months of logs, but the cache is
   filled. So either tags are read on spool insertion through a path serial_485 doesn't log,
