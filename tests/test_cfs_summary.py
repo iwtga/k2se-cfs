@@ -13,7 +13,10 @@ class SummariseTest(unittest.TestCase):
             Exchange("t", Frame(0x01, 0xFF, 0x02, b"\x0f"), reply=Frame(0x01, 0, 0x02, b"A:none;")),
         ]
         rows = [r for r in summarise(exchanges).splitlines() if r.startswith("| 0x")]
-        self.assertEqual([r.split(" | ")[0:2] for r in rows], [["| 0x01", "0x02"], ["| 0x11", "0x02"]])
+        self.assertEqual(
+            [r.split(" | ")[0:2] for r in rows],
+            [["| 0x01 CFS box", "0x02 GET_RFID"], ["| 0x11 CFS Nano (RFID)?", "0x02 GET_RFID"]],
+        )
 
 
 if __name__ == "__main__":

@@ -94,7 +94,91 @@ State is reported as `wifi connect state = %d`, `wifi server state = %d`, and
 > Wi-Fi password** to `/usr/data/creality/userdata/log/wifi-server.log`. Scrub that file
 > before sharing any log bundle with Creality support or anyone else.
 
-## 4. Why this matters for the open-source stack
+## 4. Addressing and transport, confirmed from Creality's own source
+
+Unlike the `.so` logic, `klippy/extras/auto_addr_wrapper.py` ships as **plain Python**, so
+these constants are quoted, not inferred. They confirm the wire format that
+`findings-k2se-cfs-1.4.2.md` derived from logs:
+
+```
+PACK_HEAD = 0xF7        POLY = 0x07        STATUS_OK = 0x00
+data_pack: F7 | addr | len(data)+3 | STATUS_OK | cmd | data | crc8   # exactly the decoded frame
+MAX_DATA_LEN = 100      MAX_UNIID_LEN = 12      MAX_LOST_CNT = 3      # 3 misses => offline
+timeouts: 0.05 / 0.1 / 1.0 s        retries: MAX_GET_TIMES = MAX_SET_TIMES = 2
+```
+
+Addressing / keepalive commands (the `0xA_` function range):
+
+| Code | Name (vendor) |
+|---|---|
+| `0xA0` | `CMD_SET_SLAVE_ADDR` |
+| `0xA1` | `CMD_GET_SLAVE_INFO` |
+| `0xA2` | `CMD_ONLINE_CHECK` |
+| `0xA3` | `CMD_GET_ADDR_TABLE` |
+| `0x0B` | `CMD_LOADER_TO_APP` (bootloader → application jump; `MODE_LOADER=1`, `MODE_APP=0`) |
+
+Device classes and their address ranges / broadcast addresses:
+
+| Class | `DEV_TYPE` | Addresses | Broadcast |
+|---|---|---|---|
+| CFS boxes | `MB = 1` | `0x01`–`0x04` | `0xFE` (`BROADCAST_ADDR_MB`) |
+| Closed-loop motors | `CLM = 2` | `0x81`–`0x84` | `0xFD` (`BROADCAST_ADDR_CLM`) |
+| Belt-tension motors | `BTM = 3` | `0x91`–`0x92` | `0xFC` (`BROADCAST_ADDR_BTM`) |
+| (all) | — | — | `0xFF` (`BROADCAST_ADDR`) |
+
+On this printer only the `MB` table is active (the motor tables are commented out in the
+shipped file), which is why only box addresses appear on the bus.
+
+### The `0x11` / `0x02` probe, resolved
+
+Across 34,522 logged exchanges the host repeatedly sends function `0x02` to address `0x11`
+(status `0xFF`, never answered). With the firmware map above this is no longer a mystery:
+**`0x02` is `GET_RFID`**, and **`0x11` is the CFS Nano's address** — the single-spool RFID
+reader whose firmware (`cfs4_154_000`) is shipped but which is absent on a plain CFS. So the
+host is polling for a Nano's RFID and getting silence. Addresses `0x02`–`0x04` likewise draw
+only addressing timeouts: they are slots for additional daisy-chained CFS units, also absent
+here.
+
+## 5. Host command surface (`BOX_*` gcode)
+
+The host exposes 89 `BOX_*` gcode commands (from `auto_addr_wrapper.py` and the wrapper
+`.so`s). This is the full operator-facing CFS vocabulary; the RS-485 functions in section 2
+are what these compile down to. Notable ones not yet mapped to a function code:
+`BOX_LED` / `BOX_SET_LED_STATE`, `BOX_SET_BOX_MODE` / `BOX_MODE`, `BOX_SET_TEMP`,
+`BOX_CUT_MATERIAL` / `BOX_FIND_CUT_POS` (the cutter), `BOX_FLUSH` / `BOX_GENERATE_FLUSH_ARRAY`
+(purge), `BOX_CHECK_MATERIAL_REFILL`, `BOX_CONFLICT_CHECK`, `BOX_POWER_LOSS_RESTORE`.
+
+<details><summary>All 89 commands</summary>
+
+```
+BOX_ADD_TNN BOX_ALL_ADDR BOX_BLOW BOX_CFG BOX_CHECK_MATERIAL_REFILL BOX_CLEAN
+BOX_COMMUNICATION_TEST BOX_CONFLICT_CHECK BOX_CREATE_CONNECT BOX_CTRL_CONNECTION_MOTOR_ACTION
+BOX_CUSTOM_COMMAND BOX_CUT BOX_CUT_HALL_TEST BOX_CUT_HALL_ZERO BOX_CUT_MATERIAL BOX_CUT_POS
+BOX_CUT_STATE BOX_DRY_PRINT_RETRY BOX_ENABLE_AUTO_REFILL BOX_ENABLE_CFS_PRINT
+BOX_ENABLE_PRE_LOADING BOX_END BOX_END_OPT BOX_END_OPT_EXTRA BOX_END_PRINT BOX_ERROR_CLEAR
+BOX_EXTRUDE BOX_EXTRUDE_MATERIAL BOX_EXTRUDE_PROCESS BOX_EXTRUDER_EXTRUDE
+BOX_EXTRUSION_ALL_MATERIALS BOX_FIND_CUT_POS BOX_FLUSH BOX_GENERATE_FLUSH_ARRAY
+BOX_GET_ADDR_TABLE BOX_GET_BOX_STATE BOX_GET_BUFFER_STATE BOX_GET_FILAMENT_SENSOR_STATE
+BOX_GET_FIVE_WAY_STATE BOX_GET_FLUSH_LEN BOX_GET_FLUSH_VELOCITY_TEST BOX_GET_REMAIN_LEN
+BOX_GET_RFID BOX_GET_VERSION_SN BOX_GO_TO_BOX_EXTRUDE_POS BOX_GO_TO_EXTRUDE_POS
+BOX_KEEP_Y_SAFE_POS BOX_LED BOX_MATERIAL_CHANGE_FLUSH BOX_MATERIAL_FLUSH BOX_MEASURING_WHEEL
+BOX_MODE BOX_MODE_PRINT_WHEN_NOZZLE_CLEAR BOX_MODE_WAIT BOX_MODIFY_TN BOX_MODIFY_TN_DATA
+BOX_MODIFY_TN_INNER_DATA BOX_MOVE_TO_CUT BOX_MOVE_TO_SAFE_POS BOX_MOVE_TO_Y_SAFE_POS
+BOX_NOZZLE_CLEAN BOX_NUM_POS BOX_POS BOX_POWER_LOSS_RESTORE BOX_PRE_CUT_POS BOX_PRE_OPT
+BOX_PRE_OPT_EXTRA BOX_RELEASE_MATERIAL BOX_RESTORE_FAN BOX_RESUME_EXTRUDE BOX_RETRUDE
+BOX_RETRUDE_MATERIAL BOX_RETRUDE_MATERIAL_WITH_TNN BOX_RETRUDE_PROCESS BOX_SAVE_EXTRUDE_POS
+BOX_SAVE_FAN BOX_SEND_DATA BOX_SET_BOX_MODE BOX_SET_LED_STATE BOX_SET_PRE_LOADING BOX_SET_TEMP
+BOX_SHOW_TNN_INNER_DATA BOX_START_PRINT BOX_START_PRINT_EXTRUDE_MATERIAL BOX_STATE
+BOX_TIGHTEN_UP_ENABLE BOX_TN_EXTRUDE BOX_TNN_RETRY_PROCESS BOX_UPDATE_SAME_MATERIAL_LIST
+```
+
+</details>
+
+The decoder in this repo now labels addresses and function codes from
+[`cfs/names.py`](../cfs/names.py), so its summary reads e.g.
+`0x01 CFS box | 0x0F TIGHTEN_UP_ENABLE` instead of bare hex.
+
+## 6. Why this matters for the open-source stack
 
 The independent log decode and the vendor's own symbol names agree on every function that
 appears in both. That means a clean-room CFS driver (e.g. for mainline Klipper, or a

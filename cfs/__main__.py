@@ -14,6 +14,7 @@ import sys
 from typing import Dict, List, Tuple
 
 from cfs.logscan import Exchange, scan_lines
+from cfs.names import addr_class, func_name
 from cfs.redact import redact, redact_text
 
 TOP = 5
@@ -53,7 +54,9 @@ def summarise(exchanges: List[Exchange]) -> str:
         replies = collections.Counter(redact(e.reply).data.hex(" ") for e in replied)
         decoded = collections.Counter(d for d in map(describe, replied) if d)
         context = collections.Counter(redact_text(e.context or "")[:60] for e in group)
-        rows.append(f"| 0x{addr:02X} | 0x{func:02X} | {len(group)} | {len(replied)} | "
+        addr_cell = f"0x{addr:02X} {cls}" if (cls := addr_class(addr)) else f"0x{addr:02X}"
+        func_cell = f"0x{func:02X} {name}" if (name := func_name(func)) else f"0x{func:02X}"
+        rows.append(f"| {addr_cell} | {func_cell} | {len(group)} | {len(replied)} | "
                     f"{sum(1 for e in group if e.reply_error)} | {_top(requests)} | {_top(replies)} | "
                     f"{_top(decoded)} | {_top(context)} |")
     return f"{len(exchanges)} exchanges\n\n" + "\n".join(rows) + "\n"
