@@ -178,6 +178,23 @@ The decoder in this repo now labels addresses and function codes from
 [`cfs/names.py`](../cfs/names.py), so its summary reads e.g.
 `0x01 CFS box | 0x0F TIGHTEN_UP_ENABLE` instead of bare hex.
 
+### Empirical notes on the LED and box-mode commands (K2 SE, fw 2.3.6.77)
+
+Sent live through Moonraker (`/printer/gcode/script`) with the log captured before/after:
+
+- **There is no `BOX_LED` command** — it returns `Unknown command`. The registered name is
+  **`BOX_SET_LED_STATE`** (class `MultiColorMeterialBoxWrapper`).
+- **`BOX_SET_LED_STATE` emits nothing on the CFS RS-485 bus** on a plain CFS. It returns
+  `ok` for every parameter combination tried (`ADDR`, `MODE`, `COLOR`, `STATE`, `LED`, alone
+  and combined) but the bus shows only heartbeats afterwards. The host config also defines a
+  local `[output_pin LED]`. So on this hardware the box-LED path is a no-op / off-bus; the
+  on-wire LED function code is likely reachable only on the CFS Nano
+  (`communication_set_box_led_cfs_nano`). **Function code: still uncaptured.**
+- **`BOX_SET_BOX_MODE` requires `ADDR`** (`missing ADDR` when omitted; the box is `ADDR=1`).
+  It was **not** fired manually here because it changes the CFS operating mode. It runs on its
+  own at the start of every print (`cmd: SET_BOX_MODE` in the logs), so its function code is
+  best captured passively from a real print rather than by poking.
+
 ## 6. Why this matters for the open-source stack
 
 The independent log decode and the vendor's own symbol names agree on every function that
