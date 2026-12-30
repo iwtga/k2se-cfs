@@ -34,6 +34,12 @@ CFS over RS-485 with the same codes as the Hi, plus decodes for the `0x0A` tempe
 and humidity, the `0x0F` tighten-up polarity, the wheel float, the `0x08` presence mask and the
 40-character spool RFID record.
 
+[`docs/cfs-firmware-and-api-map.md`](docs/cfs-firmware-and-api-map.md): cross-checks those
+log-decoded function codes against the symbol names inside Creality's own control module
+(`box_cfs_nano.so`), names each one, maps the CFS into its two ARM Cortex-M firmware
+components (main board `MF003` + CFS Nano), and documents the local `wifi-server` IPC. No
+vendor binaries are redistributed — only the interface facts recovered from them.
+
 ## Related projects
 
 - [TeskesLab/CrealityCFS](https://github.com/TeskesLab/CrealityCFS): static analysis of CFS fw 1.1.3 / 1.5.2
