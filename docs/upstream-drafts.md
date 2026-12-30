@@ -4,6 +4,11 @@ Posted 2026-12-19:
 - gitstonelabs/creality-cfs-klipper#10: https://github.com/gitstonelabs/creality-cfs-klipper/issues/10
 - TeskesLab/CrealityCFS#1: https://github.com/TeskesLab/CrealityCFS/issues/1
 
+Follow-ups posted 2026-12-31 (firmware-level confirmation from box_cfs_nano.so + plaintext
+auto_addr_wrapper.py; resolve 0x11/0x02 as a GET_RFID poll of an absent CFS Nano):
+- gitstonelabs#10: https://github.com/gitstonelabs/creality-cfs-klipper/issues/10#issuecomment-8233229887
+- TeskesLab#1: https://github.com/TeskesLab/CrealityCFS/issues/1#issuecomment-8233230465
+
 Draft texts below are kept for reference (the posted versions link to this repo).
 
 ---
